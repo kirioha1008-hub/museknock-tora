@@ -409,7 +409,19 @@ export class Inbox extends DurableObject<MuseBindings> {
     await this.activePoll
   }
 
-  private async pollConfiguredSources() {
+    // Resume a stalled delivery alarm without creating a notification.
+    // Called by the hub Worker (and by the admin resume endpoint) so a
+    // Worker without its own Cron trigger still drains its backlog.
+    async resume() {
+    if (!this.credentialStorageReady) return { state: 'unavailable' } as const
+    if (this.queue.invalidBreaker) return { state: 'invalid_breaker' } as const
+    const alarm = await this.ctx.storage.getAlarm()
+    const next = this.nextDeliveryAt()
+    if (next !== null && (alarm === null || next < alarm)) await this.ctx.storage.setAlarm(next)
+    return { state: 'ok', pending: next !== null, nextDeliveryAt: next, alarm } as const
+    }
+  
+private async pollConfiguredSources() {
     const polls: Promise<void>[] = []
     if (this.env.BLUESKY_DID) polls.push(this.pollPublicPosts(this.env.BLUESKY_DID))
     if (this.env.BLUESKY_IDENTIFIER || this.env.BLUESKY_APP_PASSWORD) {
