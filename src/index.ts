@@ -80,10 +80,15 @@ app.post('/v1/setup/reset', checkTokenRoles, adminAuth, async c => {
   if (result === 'unavailable') return c.text('Credential storage unavailable.', 503)
   return c.body(null, 204)
 })
+app.post('/v1/delivery/resume', checkTokenRoles, adminAuth, async c => {
+  const result = await inbox(c.env).resume()
+  return c.json(result)
+})
 
 const browser = new Hono<WorkerEnv>()
 browser.use('*', async (c, next) => {
   for (const [name, value] of Object.entries(browserSetupHeaders)) c.header(name, value)
+  
   if (c.req.method === 'POST' && c.req.header('Origin') !== new URL(c.req.url).origin)
     return c.text(setupFailureText(setupLanguage(c.req.raw), 'origin'), 403)
   return next()
