@@ -10,6 +10,7 @@ export type WorkerEnv = {
     MCP_TOKEN?: string
     MCP_ADMIN_TOKEN: string
     MCP_RECOVERY_TOKEN?: string
+    PEER_WORKERS?: string
     GITHUB_WEBHOOK_SECRET?: string
     X_OAUTH2_CLIENT_SECRET?: string
     SLACK_SIGNING_SECRET?: string
